@@ -27,6 +27,7 @@ import com.example.solar_alarm.databinding.FragmentListalarmsBinding
 import com.example.solar_alarm.util.PermissionUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 @RequiresApi(Build.VERSION_CODES.O)
 @AndroidEntryPoint
@@ -89,9 +90,11 @@ class SolarAlarmListFragment : Fragment(), OnToggleAlarmListener
             viewLifecycleOwner.lifecycleScope.launch {
                 try {
                     solarAlarm.Active = true
+                    val todaySolarTime = solarTimeViewModel.getSolarTime(location, LocalDate.now()).getOrNull()
+                    val candidateSolarTimes = listOfNotNull(todaySolarTime).ifEmpty { listOf(solarTime) }
                     val targetSolarTime = AlarmScheduler.resolveTargetSolarTime(
                         solarAlarm,
-                        listOf(solarTime),
+                        candidateSolarTimes,
                         fetchSolarTime = { date ->
                             solarTimeViewModel.getSolarTime(location, date).getOrNull()
                         }

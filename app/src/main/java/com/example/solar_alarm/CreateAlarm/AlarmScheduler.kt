@@ -194,7 +194,12 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
         const val DEFAULT_SNOOZE_MINUTES = 10
         const val SNOOZE_REQUEST_CODE_OFFSET = 100000
 
-        fun snooze(context: Context, solarAlarm: SolarAlarm, snoozeMinutes: Int = DEFAULT_SNOOZE_MINUTES) {
+        fun snooze(
+            context: Context,
+            solarAlarm: SolarAlarm,
+            snoozeMinutes: Int = DEFAULT_SNOOZE_MINUTES,
+            showToast: Boolean = true
+        ) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val intent = Intent(context, AlarmBroadcastReceiver::class.java).apply {
                 action = ACTION_SNOOZE_ALARM
@@ -209,14 +214,45 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
             )
             val triggerTimeMillis = System.currentTimeMillis() + (snoozeMinutes * 60 * 1000L)
             try {
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    triggerTimeMillis,
-                    pendingIntent
-                )
-                Toast.makeText(context, "Alarm snoozed for $snoozeMinutes minutes", Toast.LENGTH_SHORT).show()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
+                    android.util.Log.w("AlarmScheduler", "Exact alarm permission is disabled. Scheduling inexact snooze alarm as fallback.")
+                    alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerTimeMillis,
+                        pendingIntent
+                    )
+                    if (showToast) {
+                        Toast.makeText(context, "Alarm snoozed for $snoozeMinutes minutes (standard precision)", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerTimeMillis,
+                        pendingIntent
+                    )
+                    if (showToast) {
+                        Toast.makeText(context, "Alarm snoozed for $snoozeMinutes minutes", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } catch (exception: SecurityException) {
+                android.util.Log.e("AlarmScheduler", "SecurityException scheduling exact snooze alarm, attempting fallback", exception)
+                try {
+                    alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerTimeMillis,
+                        pendingIntent
+                    )
+                    if (showToast) {
+                        Toast.makeText(context, "Alarm snoozed for $snoozeMinutes minutes (standard precision)", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (fallbackException: Exception) {
+                    android.util.Log.e("AlarmScheduler", "Fallback snooze alarm scheduling also failed", fallbackException)
+                    if (showToast) {
+                        Toast.makeText(context, "Permission denied for snooze scheduling.", Toast.LENGTH_LONG).show()
+                    }
+                }
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.e("AlarmScheduler", "Exception scheduling snooze alarm", e)
             }
         }
 
@@ -328,13 +364,19 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
                 return solarTimes[0]
             }
 
-            val todaySolarTime = solarTimes.find { it.SolarDate == now.toLocalDate() } ?: solarTimes[0]
+            val todaySolarTime = solarTimes.find { it.SolarDate == now.toLocalDate() }
+                ?: fetchSolarTime?.invoke(now.toLocalDate())
+                ?: solarTimes[0]
             val targetDate = findTargetDate(alarm, todaySolarTime, now)
 
             // Look in the pre-fetched list first
             val matchedInList = solarTimes.find { it.SolarDate == targetDate }
             if (matchedInList != null) {
                 return matchedInList
+            }
+
+            if (todaySolarTime.SolarDate == targetDate) {
+                return todaySolarTime
             }
 
             // If not found in the list, fetch via lambda if provided
