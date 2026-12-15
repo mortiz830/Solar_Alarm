@@ -21,18 +21,28 @@ class RescheduleHelper @Inject constructor(
     private val solarTimeRepository: SolarTimeRepository
 ) {
     suspend fun rescheduleNext(context: Context, alarm: SolarAlarm) {
-        if (!alarm.Recurring) return
+        val currentAlarm = solarAlarmRepository.getById(alarm.Id) ?: alarm
 
-        val nextDate = findNextDate(alarm)
-        val location = locationRepository.getById(alarm.LocationId)
+        if (!currentAlarm.Recurring) {
+            if (currentAlarm.Active) {
+                val deactivatedAlarm = currentAlarm.copy(Active = false).apply {
+                    Id = currentAlarm.Id
+                }
+                solarAlarmRepository.update(deactivatedAlarm)
+            }
+            return
+        }
+
+        val nextDate = findNextDate(currentAlarm)
+        val location = locationRepository.getById(currentAlarm.LocationId)
         val nextSolarTime = solarTimeRepository.getSolarTime(location, nextDate).getOrNull()
 
         if (nextSolarTime != null) {
-            val updatedAlarm = alarm.copy().apply {
+            val updatedAlarm = currentAlarm.copy().apply {
                 SolarTimeId = nextSolarTime.Id
             }
             // We need to keep the ID of the original alarm record
-            updatedAlarm.Id = alarm.Id
+            updatedAlarm.Id = currentAlarm.Id
             
             solarAlarmRepository.update(updatedAlarm)
             
