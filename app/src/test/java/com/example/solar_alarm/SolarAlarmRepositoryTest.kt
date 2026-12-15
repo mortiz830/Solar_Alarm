@@ -19,7 +19,10 @@ import com.example.solar_alarm.data.tables.SolarTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -101,10 +104,14 @@ class SolarAlarmRepositoryTest {
             OffsetHours = 0,
             OffsetMinutes = 15
         )
-        repository.insert(alarm)
+        val insertedId = repository.insert(alarm)
+
+        assertTrue(insertedId > 0L)
+        assertEquals(insertedId.toInt(), alarm.Id)
 
         val allAlarms = repository.all.first()
         assertEquals(1, allAlarms.size)
+        assertEquals(allAlarms[0].Id, alarm.Id)
 
         val fetched = repository.getById(allAlarms[0].Id)
         assertNotNull(fetched)

@@ -239,7 +239,8 @@ class CreateAlarmFragment : Fragment()
                 )
                 solarAlarmItem.SolarTimeId = targetSolarTime.Id
 
-                solarAlarmViewModel.insert(solarAlarmItem)
+                val insertedId = solarAlarmViewModel.insert(solarAlarmItem)
+                solarAlarmItem.Id = insertedId.toInt()
                 
                 val currentContext = context
                 if (currentContext != null) {

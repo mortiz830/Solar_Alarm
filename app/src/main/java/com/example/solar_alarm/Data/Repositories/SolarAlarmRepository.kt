@@ -8,7 +8,7 @@ interface SolarAlarmRepository {
     val all: Flow<List<SolarAlarm>>
     val allWithDetails: Flow<List<SolarAlarmWithDetails>>
 
-    suspend fun insert(solarAlarm: SolarAlarm)
+    suspend fun insert(solarAlarm: SolarAlarm): Long
     suspend fun getById(id: Int): SolarAlarm?
     suspend fun getAllActive(): List<SolarAlarm>
     suspend fun update(solarAlarm: SolarAlarm)

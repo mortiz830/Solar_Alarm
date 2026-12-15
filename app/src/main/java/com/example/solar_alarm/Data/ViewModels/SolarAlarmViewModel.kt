@@ -55,7 +55,7 @@ class SolarAlarmViewModel @Inject constructor(private val repository: SolarAlarm
     val allSolarAlarms: LiveData<List<SolarAlarm>> = repository.all.asLiveData()
     val allSolarAlarmsWithDetails: LiveData<List<SolarAlarmWithDetails>> = repository.allWithDetails.asLiveData()
 
-    fun insert(solarAlarm: SolarAlarm) = viewModelScope.launch { repository.insert(solarAlarm) }
+    suspend fun insert(solarAlarm: SolarAlarm): Long = repository.insert(solarAlarm)
 
     fun update(solarAlarm: SolarAlarm) = viewModelScope.launch { repository.update(solarAlarm) }
 

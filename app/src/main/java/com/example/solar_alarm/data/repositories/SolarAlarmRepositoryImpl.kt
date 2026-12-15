@@ -28,10 +28,10 @@ class SolarAlarmRepositoryImpl @Inject constructor(
     override val all: Flow<List<SolarAlarm>> = solarAlarmDao.getAll()
     override val allWithDetails: Flow<List<SolarAlarmWithDetails>> = solarAlarmDao.getAllWithDetails()
 
-    override suspend fun insert(solarAlarm: SolarAlarm) {
-        withContext(ioDispatcher) {
-            solarAlarmDao.insert(solarAlarm)
-        }
+    override suspend fun insert(solarAlarm: SolarAlarm): Long = withContext(ioDispatcher) {
+        val insertedId = solarAlarmDao.insert(solarAlarm)
+        solarAlarm.Id = insertedId.toInt()
+        insertedId
     }
 
     override suspend fun getById(id: Int): SolarAlarm? = withContext(ioDispatcher) {

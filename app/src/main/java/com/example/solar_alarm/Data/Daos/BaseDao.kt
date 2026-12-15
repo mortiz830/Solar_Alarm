@@ -6,7 +6,7 @@ import androidx.room.*
 interface BaseDao<T>
 {
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insert(entity: T)
+    suspend fun insert(entity: T): Long
 
     @Update
     suspend fun update(entity: T): Int
