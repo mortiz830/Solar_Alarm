@@ -89,7 +89,6 @@ class SolarAlarmListFragment : Fragment(), OnToggleAlarmListener
 
             viewLifecycleOwner.lifecycleScope.launch {
                 try {
-                    solarAlarm.Active = true
                     val todaySolarTime = solarTimeViewModel.getSolarTime(location, LocalDate.now()).getOrNull()
                     val candidateSolarTimes = listOfNotNull(todaySolarTime).ifEmpty { listOf(solarTime) }
                     val targetSolarTime = AlarmScheduler.resolveTargetSolarTime(
@@ -99,6 +98,22 @@ class SolarAlarmListFragment : Fragment(), OnToggleAlarmListener
                             solarTimeViewModel.getSolarTime(location, date).getOrNull()
                         }
                     )
+                    if (!com.example.solar_alarm.createAlarm.DebugSettings.ringOneMinuteAfterCreation &&
+                        targetSolarTime.getLocalZonedDateTimeOrNull(solarAlarm.SolarTimeTypeId) == null
+                    ) {
+                        solarAlarm.Active = false
+                        _binding?.fragmentListalarmsRecylerView?.adapter?.notifyDataSetChanged()
+                        if (isAdded) {
+                            Toast.makeText(
+                                requireContext(),
+                                "${solarAlarm.SolarTimeTypeId.Name} does not occur on ${targetSolarTime.SolarDate} at this location.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                        return@launch
+                    }
+
+                    solarAlarm.Active = true
                     solarAlarm.SolarTimeId = targetSolarTime.Id
                     solarAlarmViewModel.update(solarAlarm)
 

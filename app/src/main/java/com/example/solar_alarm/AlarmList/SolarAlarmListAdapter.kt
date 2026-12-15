@@ -36,30 +36,33 @@ class SolarAlarmListAdapter(
 
         try
         {
-            var zonedDateTime = solarTime.getLocalZonedDateTime(solarAlarm.SolarTimeTypeId)
-            if (solarAlarm.OffsetTypeId == OffsetTypeEnum.Before)
-            {
-                zonedDateTime = zonedDateTime.minusHours(solarAlarm.OffsetHours.toLong()).minusMinutes(solarAlarm.OffsetMinutes.toLong())
-            }
-            else if (solarAlarm.OffsetTypeId == OffsetTypeEnum.After)
-            {
-                zonedDateTime = zonedDateTime.plusHours(solarAlarm.OffsetHours.toLong()).plusMinutes(solarAlarm.OffsetMinutes.toLong())
-            }
+            val baseZonedDateTime = solarTime.getLocalZonedDateTimeOrNull(solarAlarm.SolarTimeTypeId)
+            solarAlarmViewHolder.binding.alarmName.text = "${solarAlarm.Id} - ${solarAlarm.Name} - ${solarAlarm.OffsetTypeId.Name} ${solarAlarm.SolarTimeTypeId.Name} - ${location.Name}"
 
-            val hour12 = when {
-                zonedDateTime.hour == 0 -> 12
-                zonedDateTime.hour > 12 -> zonedDateTime.hour - 12
-                else -> zonedDateTime.hour
+            if (baseZonedDateTime != null) {
+                var zonedDateTime = baseZonedDateTime
+                if (solarAlarm.OffsetTypeId == OffsetTypeEnum.Before) {
+                    zonedDateTime = zonedDateTime.minusHours(solarAlarm.OffsetHours.toLong()).minusMinutes(solarAlarm.OffsetMinutes.toLong())
+                } else if (solarAlarm.OffsetTypeId == OffsetTypeEnum.After) {
+                    zonedDateTime = zonedDateTime.plusHours(solarAlarm.OffsetHours.toLong()).plusMinutes(solarAlarm.OffsetMinutes.toLong())
+                }
+
+                val hour12 = when {
+                    zonedDateTime.hour == 0 -> 12
+                    zonedDateTime.hour > 12 -> zonedDateTime.hour - 12
+                    else -> zonedDateTime.hour
+                }
+
+                val ampm = if (zonedDateTime.hour >= 12) "PM" else "AM"
+                val shorDay = getShortDay(zonedDateTime.dayOfWeek)
+                val shortMonth = getShortMonth(zonedDateTime.month)
+                val formattedHour = String.format(java.util.Locale.getDefault(), "%02d", hour12)
+                val formattedMinute = String.format(java.util.Locale.getDefault(), "%02d", zonedDateTime.minute)
+
+                solarAlarmViewHolder.binding.alarmDateTime.text = "${shorDay} ${zonedDateTime.dayOfMonth}-$shortMonth-${zonedDateTime.year} ${formattedHour}:${formattedMinute} $ampm"
+            } else {
+                solarAlarmViewHolder.binding.alarmDateTime.text = "${solarTime.SolarDate} - N/A"
             }
-
-            val ampm            = if (zonedDateTime.hour >= 12)  "PM" else "AM"
-            val shorDay         = getShortDay(zonedDateTime.dayOfWeek)
-            val shortMonth      = getShortMonth(zonedDateTime.month)
-            val formattedHour   = String.format(java.util.Locale.getDefault(), "%02d", hour12)
-            val formattedMinute = String.format(java.util.Locale.getDefault(), "%02d", zonedDateTime.minute)
-
-            solarAlarmViewHolder.binding.alarmName.text     = "${solarAlarm.Id} - ${solarAlarm.Name} - ${solarAlarm.OffsetTypeId.Name} ${solarAlarm.SolarTimeTypeId.Name} - ${location.Name}"
-            solarAlarmViewHolder.binding.alarmDateTime.text = "${shorDay} ${zonedDateTime.dayOfMonth}-$shortMonth-${zonedDateTime.year} ${formattedHour}:${formattedMinute} $ampm"
 
             // Configure toggle switch state & visual dimming when inactive
             solarAlarmViewHolder.binding.alarmToggleSwitch.setOnCheckedChangeListener(null)

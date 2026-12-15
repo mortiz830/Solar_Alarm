@@ -263,4 +263,47 @@ class AlarmSchedulerTest {
             ShadowAlarmManager.setCanScheduleExactAlarms(true)
         }
     }
+
+    @Test
+    fun schedule_whenPolarEventNull_doesNotCrashOrSchedule() {
+        val polarSolarTime = SolarTime(
+            SolarDate = LocalDate.of(2026, 12, 21),
+            LocationId = 3,
+            DayLength = 0,
+            SunriseUtc = null,
+            SunsetUtc = null,
+            SolarNoonUtc = "2026-12-21T11:00:00Z",
+            CivilTwilightBeginUtc = null,
+            CivilTwilightEndUtc = null,
+            NauticalTwilightBeginUtc = null,
+            NauticalTwilightEndUtc = null,
+            AstronomicalTwilightBeginUtc = null,
+            AstronomicalTwilightEndUtc = null
+        ).apply { Id = 99 }
+
+        val alarm = SolarAlarm(
+            Active = true,
+            Name = "Polar Sunrise Alarm",
+            LocationId = 3,
+            SolarTimeId = polarSolarTime.Id,
+            Recurring = false,
+            Monday = false, Tuesday = false, Wednesday = false, Thursday = false, Friday = false,
+            Saturday = false, Sunday = false,
+            OffsetTypeId = OffsetTypeEnum.At,
+            SolarTimeTypeId = SolarTimeTypeEnum.Sunrise,
+            OffsetHours = 0,
+            OffsetMinutes = 0
+        ).apply { Id = 15 }
+
+        assertNull(AlarmScheduler.calculateTriggerDateTimeOrNull(alarm, polarSolarTime))
+        val targetDate = AlarmScheduler.findTargetDate(
+            alarm,
+            polarSolarTime,
+            ZonedDateTime.of(2026, 12, 21, 8, 0, 0, 0, ZoneOffset.UTC)
+        )
+        assertEquals(LocalDate.of(2026, 12, 22), targetDate)
+
+        AlarmScheduler(alarm, polarSolarTime, 0, 0).schedule(context, showToast = false)
+        assertNull(shadowOf(alarmManager).peekNextScheduledAlarm())
+    }
 }

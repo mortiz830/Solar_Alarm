@@ -97,4 +97,24 @@ class NoaaSolarCalculatorTest {
         assertNotNull(solarTime.SunsetUtc)
         assertTrue("Sydney winter day length should be between 34000 and 37000 seconds", solarTime.DayLength in 34000..37000)
     }
+
+    @Test
+    fun calculateSolarTime_forPolarNightAndPolarDay_returnsNullEventsWithoutCrashing() {
+        // Longyearbyen, Svalbard: 78.2232 N, 15.6267 E
+        val polarNight = calculator.calculateSolarTime(3, 78.2232, 15.6267, LocalDate.of(2026, 12, 21))
+        assertNull(polarNight.SunriseUtc)
+        assertNull(polarNight.SunsetUtc)
+        assertEquals(0, polarNight.DayLength)
+        assertNull(polarNight.getLocalZonedDateTimeOrNull(SolarTimeTypeEnum.Sunrise))
+        assertNull(polarNight.getLocalZonedDateTimeOrNull(SolarTimeTypeEnum.Sunset))
+        assertNotNull(polarNight.getLocalZonedDateTimeOrNull(SolarTimeTypeEnum.SolarNoon))
+
+        val polarDay = calculator.calculateSolarTime(3, 78.2232, 15.6267, LocalDate.of(2026, 6, 21))
+        assertNull(polarDay.SunriseUtc)
+        assertNull(polarDay.SunsetUtc)
+        assertEquals(86400, polarDay.DayLength)
+        assertNull(polarDay.getLocalZonedDateTimeOrNull(SolarTimeTypeEnum.Sunrise))
+        assertNull(polarDay.getLocalZonedDateTimeOrNull(SolarTimeTypeEnum.Sunset))
+        assertNotNull(polarDay.getLocalZonedDateTimeOrNull(SolarTimeTypeEnum.SolarNoon))
+    }
 }

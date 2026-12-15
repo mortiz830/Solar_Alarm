@@ -181,14 +181,14 @@ class UpdateAlarmFragment : Fragment() {
                             solarTimes = solarTimeViewModel.getWeeklySolarTimes(newSelectedLocation).getOrDefault(emptyList())
                             if (solarTimes.isNotEmpty() && _binding != null) {
                                 binding.fragmentUpdatealarmSunriseData.text =
-                                    solarTimes[0].getLocalZonedDateTime(SolarTimeTypeEnum.Sunrise)
-                                        .format(dateTimeFormatter)
+                                    solarTimes[0].getLocalZonedDateTimeOrNull(SolarTimeTypeEnum.Sunrise)
+                                        ?.format(dateTimeFormatter) ?: "N/A"
                                 binding.fragmentUpdatealarmSolarnoonData.text =
-                                    solarTimes[0].getLocalZonedDateTime(SolarTimeTypeEnum.SolarNoon)
-                                        .format(dateTimeFormatter)
+                                    solarTimes[0].getLocalZonedDateTimeOrNull(SolarTimeTypeEnum.SolarNoon)
+                                        ?.format(dateTimeFormatter) ?: "N/A"
                                 binding.fragmentUpdatealarmSunsetData.text =
-                                    solarTimes[0].getLocalZonedDateTime(SolarTimeTypeEnum.Sunset)
-                                        .format(dateTimeFormatter)
+                                    solarTimes[0].getLocalZonedDateTimeOrNull(SolarTimeTypeEnum.Sunset)
+                                        ?.format(dateTimeFormatter) ?: "N/A"
                             }
                         }
                     }
@@ -299,6 +299,18 @@ class UpdateAlarmFragment : Fragment() {
                 } else null
 
                 if (targetSolarTime != null) {
+                    if (!DebugSettings.ringOneMinuteAfterCreation &&
+                        targetSolarTime.getLocalZonedDateTimeOrNull(alarm.SolarTimeTypeId) == null
+                    ) {
+                        if (isAdded) {
+                            Toast.makeText(
+                                requireContext(),
+                                "${alarm.SolarTimeTypeId.Name} does not occur on ${targetSolarTime.SolarDate} at this location.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                        return@launch
+                    }
                     alarm.SolarTimeId = targetSolarTime.Id
                 }
 

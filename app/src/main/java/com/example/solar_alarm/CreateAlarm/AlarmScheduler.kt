@@ -61,12 +61,12 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
         }
     }
 
-    fun getLocalZonedDateTime() : ZonedDateTime
+    fun getLocalZonedDateTimeOrNull() : ZonedDateTime?
     {
         var localZonedDateTime = if (DebugSettings.ringOneMinuteAfterCreation) {
             ZonedDateTime.now().plusMinutes(1)
         } else {
-            solarTime.getLocalZonedDateTime(solarAlarm.SolarTimeTypeId)
+            solarTime.getLocalZonedDateTimeOrNull(solarAlarm.SolarTimeTypeId) ?: return null
         }
 
         if (!DebugSettings.ringOneMinuteAfterCreation) {
@@ -83,11 +83,29 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
         return localZonedDateTime
     }
 
+    fun getLocalZonedDateTime() : ZonedDateTime
+    {
+        return getLocalZonedDateTimeOrNull()
+            ?: throw IllegalStateException("Solar event ${solarAlarm.SolarTimeTypeId} does not occur on ${solarTime.SolarDate}")
+    }
+
     fun schedule(context: Context, showToast: Boolean = true)
     {
-        val intent             = getIntent(context)
         val isDebugOneMinute   = DebugSettings.ringOneMinuteAfterCreation
-        val localZonedDateTime = getLocalZonedDateTime()
+        val localZonedDateTime = getLocalZonedDateTimeOrNull()
+        if (localZonedDateTime == null) {
+            android.util.Log.w("AlarmScheduler", "Cannot schedule alarm '${solarAlarm.Name}': ${solarAlarm.SolarTimeTypeId} does not occur on ${solarTime.SolarDate}")
+            if (showToast) {
+                Toast.makeText(
+                    context,
+                    "${solarAlarm.SolarTimeTypeId.Name} does not occur on ${solarTime.SolarDate} at this location.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            return
+        }
+
+        val intent             = getIntent(context)
         val calendar           = getCalendarInstance(localZonedDateTime)
         val alarmManager       = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pendingIntent      = getPendingIntent(context, intent)
@@ -278,15 +296,25 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
         /**
          * Calculates the exact trigger ZonedDateTime for a given SolarAlarm and SolarTime,
          * taking into account OffsetType (Before/After/Exact), OffsetHours, and OffsetMinutes.
+         * Returns null if the solar event does not occur on that date (e.g. polar day/night).
          */
-        fun calculateTriggerDateTime(alarm: SolarAlarm, solarTime: SolarTime): ZonedDateTime {
-            var zdt = solarTime.getLocalZonedDateTime(alarm.SolarTimeTypeId)
+        fun calculateTriggerDateTimeOrNull(alarm: SolarAlarm, solarTime: SolarTime): ZonedDateTime? {
+            var zdt = solarTime.getLocalZonedDateTimeOrNull(alarm.SolarTimeTypeId) ?: return null
             if (alarm.OffsetTypeId == OffsetTypeEnum.Before) {
                 zdt = zdt.minusHours(alarm.OffsetHours.toLong()).minusMinutes(alarm.OffsetMinutes.toLong())
             } else if (alarm.OffsetTypeId == OffsetTypeEnum.After) {
                 zdt = zdt.plusHours(alarm.OffsetHours.toLong()).plusMinutes(alarm.OffsetMinutes.toLong())
             }
             return zdt
+        }
+
+        /**
+         * Calculates the exact trigger ZonedDateTime for a given SolarAlarm and SolarTime,
+         * taking into account OffsetType (Before/After/Exact), OffsetHours, and OffsetMinutes.
+         */
+        fun calculateTriggerDateTime(alarm: SolarAlarm, solarTime: SolarTime): ZonedDateTime {
+            return calculateTriggerDateTimeOrNull(alarm, solarTime)
+                ?: throw IllegalStateException("Solar event ${alarm.SolarTimeTypeId} does not occur on ${solarTime.SolarDate}")
         }
 
         /**
@@ -319,8 +347,8 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
             if (alarm.Recurring) {
                 // Check if today can be the target day
                 if (isDayActive(today) && todaySolarTime != null) {
-                    val todayTrigger = calculateTriggerDateTime(alarm, todaySolarTime)
-                    if (todayTrigger.isAfter(now)) {
+                    val todayTrigger = calculateTriggerDateTimeOrNull(alarm, todaySolarTime)
+                    if (todayTrigger != null && todayTrigger.isAfter(now)) {
                         return today
                     }
                 }
@@ -338,8 +366,8 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
             } else {
                 // One-time alarm
                 if (todaySolarTime != null) {
-                    val todayTrigger = calculateTriggerDateTime(alarm, todaySolarTime)
-                    if (todayTrigger.isAfter(now)) {
+                    val todayTrigger = calculateTriggerDateTimeOrNull(alarm, todaySolarTime)
+                    if (todayTrigger != null && todayTrigger.isAfter(now)) {
                         return today
                     }
                 }

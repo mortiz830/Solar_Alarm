@@ -14,10 +14,13 @@ class AlarmViewHolder(private val binding: SolarAlarmListItemBinding, private va
         val solarAlarm = solarAlarmWithDetails.solarAlarm
         val solarTime = solarAlarmWithDetails.solarTime
         
-        val zonedDateTime = solarTime.getLocalZonedDateTime(solarAlarm.SolarTimeTypeId)
-        val alarmText = Converters.toTimeString(zonedDateTime)
-        
-        binding.alarmDateTime.text = "${alarmText[0]} ${alarmText[1]}"
+        val zonedDateTime = solarTime.getLocalZonedDateTimeOrNull(solarAlarm.SolarTimeTypeId)
+        if (zonedDateTime != null) {
+            val alarmText = Converters.toTimeString(zonedDateTime)
+            binding.alarmDateTime.text = "${alarmText[0]} ${alarmText[1]}"
+        } else {
+            binding.alarmDateTime.text = "${solarTime.SolarDate} - N/A"
+        }
         binding.alarmName.text = String.format("%s | %d", solarAlarm.Name, solarAlarm.Id)
 
         binding.alarmToggleSwitch.setOnCheckedChangeListener(null)

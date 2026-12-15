@@ -92,9 +92,9 @@ class CreateAlarmFragment : Fragment()
 
                             if (solarTimes.isNotEmpty() && _binding != null)
                             {
-                                binding.fragmentCreatealarmSunriseData.text   = solarTimes[0].getLocalZonedDateTime(SolarTimeTypeEnum.Sunrise).format(dateTimeFormatter)
-                                binding.fragmentCreatealarmSolarnoonData.text = solarTimes[0].getLocalZonedDateTime(SolarTimeTypeEnum.SolarNoon).format(dateTimeFormatter)
-                                binding.fragmentCreatealarmSunsetData.text    = solarTimes[0].getLocalZonedDateTime(SolarTimeTypeEnum.Sunset).format(dateTimeFormatter)
+                                binding.fragmentCreatealarmSunriseData.text   = solarTimes[0].getLocalZonedDateTimeOrNull(SolarTimeTypeEnum.Sunrise)?.format(dateTimeFormatter) ?: "N/A"
+                                binding.fragmentCreatealarmSolarnoonData.text = solarTimes[0].getLocalZonedDateTimeOrNull(SolarTimeTypeEnum.SolarNoon)?.format(dateTimeFormatter) ?: "N/A"
+                                binding.fragmentCreatealarmSunsetData.text    = solarTimes[0].getLocalZonedDateTimeOrNull(SolarTimeTypeEnum.Sunset)?.format(dateTimeFormatter) ?: "N/A"
                             }
                         }.onFailure { error ->
                             if (isAdded)
@@ -238,6 +238,19 @@ class CreateAlarmFragment : Fragment()
                     }
                 )
                 solarAlarmItem.SolarTimeId = targetSolarTime.Id
+
+                if (!DebugSettings.ringOneMinuteAfterCreation &&
+                    targetSolarTime.getLocalZonedDateTimeOrNull(solarAlarmItem.SolarTimeTypeId) == null
+                ) {
+                    if (isAdded) {
+                        Toast.makeText(
+                            requireContext(),
+                            "${solarAlarmItem.SolarTimeTypeId.Name} does not occur on ${targetSolarTime.SolarDate} at this location.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    return@launch
+                }
 
                 val insertedId = solarAlarmViewModel.insert(solarAlarmItem)
                 solarAlarmItem.Id = insertedId.toInt()
