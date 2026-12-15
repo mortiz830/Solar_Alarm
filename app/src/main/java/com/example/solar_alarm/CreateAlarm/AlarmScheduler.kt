@@ -47,7 +47,12 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
     {
         try
         {
-            return PendingIntent.getBroadcast(context, solarAlarm.Id, intent, PendingIntent.FLAG_IMMUTABLE)
+            return PendingIntent.getBroadcast(
+                context,
+                solarAlarm.Id,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
         }
         catch (exception: Exception)
         {
@@ -154,14 +159,10 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
     fun cancel(context: Context) {
         try {
             val intent = getIntent(context)
-            val pendingIntent = PendingIntent.getBroadcast(
-                context,
-                solarAlarm.Id,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
+            val pendingIntent = getPendingIntent(context, intent)
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             alarmManager.cancel(pendingIntent)
+            pendingIntent.cancel()
             cancelSnooze(context, solarAlarm.Id)
         } catch (e: Exception) {
             e.printStackTrace()
