@@ -25,6 +25,8 @@ import com.example.solar_alarm.location.LocationCreateFragment
 import com.example.solar_alarm.R
 import com.example.solar_alarm.databinding.FragmentListalarmsBinding
 import com.example.solar_alarm.util.PermissionUtils
+import com.example.solar_alarm.util.ThemePreferences
+import androidx.appcompat.app.AppCompatDelegate
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -71,6 +73,7 @@ class SolarAlarmListFragment : Fragment(), OnToggleAlarmListener
             solarAlarmListAdapter.UpdateSolarAlarms(solarAlarms)
         }
 
+        binding.themeToggleButton.setOnClickListener { showThemeMenu(it) }
         binding.addButton.setOnClickListener { showPopupMenu(it) }
 
         return binding.root
@@ -180,6 +183,31 @@ class SolarAlarmListFragment : Fragment(), OnToggleAlarmListener
                 }
                 else -> false
             }
+        }
+
+        popup.show()
+    }
+
+    private fun showThemeMenu(view: View) {
+        val popup = PopupMenu(requireContext(), view)
+        popup.menuInflater.inflate(R.menu.theme_menu, popup.menu)
+
+        val currentMode = ThemePreferences.getSavedNightMode(requireContext())
+        when (currentMode) {
+            AppCompatDelegate.MODE_NIGHT_NO -> popup.menu.findItem(R.id.action_theme_light).isChecked = true
+            AppCompatDelegate.MODE_NIGHT_YES -> popup.menu.findItem(R.id.action_theme_dark).isChecked = true
+            else -> popup.menu.findItem(R.id.action_theme_system).isChecked = true
+        }
+
+        popup.setOnMenuItemClickListener { item ->
+            val mode = when (item.itemId) {
+                R.id.action_theme_light -> AppCompatDelegate.MODE_NIGHT_NO
+                R.id.action_theme_dark -> AppCompatDelegate.MODE_NIGHT_YES
+                R.id.action_theme_system -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                else -> return@setOnMenuItemClickListener false
+            }
+            ThemePreferences.setNightMode(requireContext(), mode)
+            true
         }
 
         popup.show()

@@ -20,12 +20,14 @@ import com.example.solar_alarm.data.viewmodels.SolarTimeViewModel
 import com.example.solar_alarm.R
 import com.example.solar_alarm.service.GpsTracker
 import com.example.solar_alarm.util.PermissionUtils
+import com.example.solar_alarm.util.ThemePreferences
 import com.example.solar_alarm.databinding.FragmentAddLocationBinding
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.android.gms.maps.model.MarkerOptions
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -193,6 +195,12 @@ class LocationCreateFragment : Fragment(), OnMapReadyCallback
     override fun onMapReady(map: GoogleMap)
     {
         this.googleMap = map
+        val currentContext = context
+        if (currentContext != null && ThemePreferences.isNightModeActive(currentContext)) {
+            try {
+                map.setMapStyle(MapStyleOptions.loadRawResourceStyle(currentContext, R.raw.map_style_dark))
+            } catch (_: Exception) {}
+        }
         val position = latLng ?: LatLng(0.0, 0.0)
         val zoom = if (latLng != null) 11.0f else 2.0f
 

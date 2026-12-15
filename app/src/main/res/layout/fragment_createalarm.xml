@@ -252,7 +252,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
             android:text="[DEBUG] Ring 1 minute after creation"
-            android:textColor="#D32F2F"
+            android:textColor="@color/debug_warning_text"
             android:textStyle="bold"
             android:visibility="gone"
             app:layout_constraintBottom_toTopOf="@+id/fragment_createalarm_scheduleAlarm"

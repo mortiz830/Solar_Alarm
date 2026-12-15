@@ -27,4 +27,8 @@
     <string name="action_delete">Delete</string>
     <string name="alarm_options">Alarm options</string>
     <string name="toggle_alarm">Toggle alarm active state</string>
+    <string name="toggle_theme">Change theme</string>
+    <string name="theme_system_default">System Default</string>
+    <string name="theme_light">Light Mode</string>
+    <string name="theme_dark">Dark Mode</string>
 </resources>
