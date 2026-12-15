@@ -19,7 +19,9 @@ import com.example.solar_alarm.data.solarCalculator.NoaaSolarCalculator
 import com.example.solar_alarm.data.tables.Location
 import com.example.solar_alarm.data.tables.SolarAlarm
 import com.example.solar_alarm.service.RescheduleHelper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 import java.time.LocalDate
 
 @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
@@ -141,5 +144,32 @@ class RescheduleHelperTest {
         assertTrue(updatedAlarm.SolarTimeId != todaySolarTime.Id)
         assertNotNull(shadowOf(alarmManager).peekNextScheduledAlarm())
         assertEquals(recurringAlarm.Id, shadowOf(shadowOf(alarmManager).peekNextScheduledAlarm()!!.operation!!).requestCode)
+    }
+
+    @Test
+    fun rescheduleNext_fromIoDispatcher_doesNotShowToastOrCrash(): Unit = runBlocking {
+        val todaySolarTime = solarTimeRepository.getSolarTime(testLocation, LocalDate.now()).getOrThrow()
+
+        val recurringAlarm = SolarAlarm(
+            Active = true,
+            Name = "IO Thread Alarm",
+            LocationId = testLocation.Id,
+            SolarTimeId = todaySolarTime.Id,
+            Recurring = true,
+            Monday = true, Tuesday = true, Wednesday = true, Thursday = true, Friday = true,
+            Saturday = true, Sunday = true,
+            OffsetTypeId = OffsetTypeEnum.At,
+            SolarTimeTypeId = SolarTimeTypeEnum.Sunrise,
+            OffsetHours = 0,
+            OffsetMinutes = 0
+        )
+        solarAlarmRepository.insert(recurringAlarm)
+
+        withContext(Dispatchers.IO) {
+            rescheduleHelper.rescheduleNext(context, recurringAlarm)
+        }
+
+        assertEquals(0, ShadowToast.shownToastCount())
+        assertNotNull(shadowOf(alarmManager).peekNextScheduledAlarm())
     }
 }

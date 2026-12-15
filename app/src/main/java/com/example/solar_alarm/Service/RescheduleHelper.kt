@@ -46,7 +46,8 @@ class RescheduleHelper @Inject constructor(
             
             solarAlarmRepository.update(updatedAlarm)
             
-            AlarmScheduler(updatedAlarm, nextSolarTime, updatedAlarm.OffsetHours, updatedAlarm.OffsetMinutes).schedule(context)
+            AlarmScheduler(updatedAlarm, nextSolarTime, updatedAlarm.OffsetHours, updatedAlarm.OffsetMinutes)
+                .schedule(context, showToast = false)
         }
     }
 

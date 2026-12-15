@@ -6,6 +6,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.widget.Toast
 import androidx.annotation.RequiresApi
 import com.example.solar_alarm.broadcastReceiver.AlarmBroadcastReceiver
@@ -96,11 +98,11 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
         if (localZonedDateTime == null) {
             android.util.Log.w("AlarmScheduler", "Cannot schedule alarm '${solarAlarm.Name}': ${solarAlarm.SolarTimeTypeId} does not occur on ${solarTime.SolarDate}")
             if (showToast) {
-                Toast.makeText(
+                showToastSafely(
                     context,
                     "${solarAlarm.SolarTimeTypeId.Name} does not occur on ${solarTime.SolarDate} at this location.",
                     Toast.LENGTH_LONG
-                ).show()
+                )
             }
             return
         }
@@ -129,14 +131,14 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
         }
         
         if (showToast) {
-            Toast.makeText(context, toastText, Toast.LENGTH_SHORT).show()
+            showToastSafely(context, toastText, Toast.LENGTH_SHORT)
         }
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
                 android.util.Log.w("AlarmScheduler", "Exact alarm permission is disabled. Scheduling inexact alarm as fallback.")
                 if (showToast) {
-                    Toast.makeText(context, "Exact alarm permission disabled. Alarm scheduled with standard precision.", Toast.LENGTH_LONG).show()
+                    showToastSafely(context, "Exact alarm permission disabled. Alarm scheduled with standard precision.", Toast.LENGTH_LONG)
                 }
                 alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
@@ -159,12 +161,12 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
                     pendingIntent
                 )
                 if (showToast) {
-                    Toast.makeText(context, "Exact alarm permission denied. Alarm scheduled with standard precision.", Toast.LENGTH_LONG).show()
+                    showToastSafely(context, "Exact alarm permission denied. Alarm scheduled with standard precision.", Toast.LENGTH_LONG)
                 }
             } catch (fallbackException: Exception) {
                 android.util.Log.e("AlarmScheduler", "Fallback alarm scheduling also failed", fallbackException)
                 if (showToast) {
-                    Toast.makeText(context, "Permission denied for alarm scheduling.", Toast.LENGTH_LONG).show()
+                    showToastSafely(context, "Permission denied for alarm scheduling.", Toast.LENGTH_LONG)
                 }
             }
         } catch (exception: Exception) {
@@ -212,6 +214,17 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
         const val DEFAULT_SNOOZE_MINUTES = 10
         const val SNOOZE_REQUEST_CODE_OFFSET = 100000
 
+        private fun showToastSafely(context: Context, message: String, duration: Int) {
+            val appContext = context.applicationContext ?: context
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                Toast.makeText(appContext, message, duration).show()
+            } else {
+                Handler(Looper.getMainLooper()).post {
+                    Toast.makeText(appContext, message, duration).show()
+                }
+            }
+        }
+
         fun snooze(
             context: Context,
             solarAlarm: SolarAlarm,
@@ -240,7 +253,7 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
                         pendingIntent
                     )
                     if (showToast) {
-                        Toast.makeText(context, "Alarm snoozed for $snoozeMinutes minutes (standard precision)", Toast.LENGTH_SHORT).show()
+                        showToastSafely(context, "Alarm snoozed for $snoozeMinutes minutes (standard precision)", Toast.LENGTH_SHORT)
                     }
                 } else {
                     alarmManager.setExactAndAllowWhileIdle(
@@ -249,7 +262,7 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
                         pendingIntent
                     )
                     if (showToast) {
-                        Toast.makeText(context, "Alarm snoozed for $snoozeMinutes minutes", Toast.LENGTH_SHORT).show()
+                        showToastSafely(context, "Alarm snoozed for $snoozeMinutes minutes", Toast.LENGTH_SHORT)
                     }
                 }
             } catch (exception: SecurityException) {
@@ -261,12 +274,12 @@ class AlarmScheduler(private val solarAlarm: SolarAlarm, private val solarTime: 
                         pendingIntent
                     )
                     if (showToast) {
-                        Toast.makeText(context, "Alarm snoozed for $snoozeMinutes minutes (standard precision)", Toast.LENGTH_SHORT).show()
+                        showToastSafely(context, "Alarm snoozed for $snoozeMinutes minutes (standard precision)", Toast.LENGTH_SHORT)
                     }
                 } catch (fallbackException: Exception) {
                     android.util.Log.e("AlarmScheduler", "Fallback snooze alarm scheduling also failed", fallbackException)
                     if (showToast) {
-                        Toast.makeText(context, "Permission denied for snooze scheduling.", Toast.LENGTH_LONG).show()
+                        showToastSafely(context, "Permission denied for snooze scheduling.", Toast.LENGTH_LONG)
                     }
                 }
             } catch (e: Exception) {
