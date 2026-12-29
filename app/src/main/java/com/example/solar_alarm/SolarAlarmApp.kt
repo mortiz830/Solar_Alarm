@@ -8,6 +8,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.os.Build
 import android.provider.Settings
+import com.example.solar_alarm.util.ThemePreferences
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
@@ -16,6 +17,7 @@ class SolarAlarmApp : Application()
     override fun onCreate() {
         super.onCreate()
         context = applicationContext
+        ThemePreferences.applySavedTheme(this)
         createNotificationChannel()
     }
 

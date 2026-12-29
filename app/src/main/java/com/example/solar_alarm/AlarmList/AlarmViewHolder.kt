@@ -1,6 +1,5 @@
 package com.example.solar_alarm.alarmList
 
-// Repair: Fixed broken package/import lines
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.recyclerview.widget.RecyclerView
@@ -15,14 +14,24 @@ class AlarmViewHolder(private val binding: SolarAlarmListItemBinding, private va
         val solarAlarm = solarAlarmWithDetails.solarAlarm
         val solarTime = solarAlarmWithDetails.solarTime
         
-        val zonedDateTime = solarTime.getLocalZonedDateTime(solarAlarm.SolarTimeTypeId)
-        val alarmText = Converters.toTimeString(zonedDateTime)
-        
-        binding.alarmDateTime.text = "${alarmText[0]} ${alarmText[1]}"
+        val zonedDateTime = solarTime.getLocalZonedDateTimeOrNull(solarAlarm.SolarTimeTypeId)
+        if (zonedDateTime != null) {
+            val alarmText = Converters.toTimeString(zonedDateTime)
+            binding.alarmDateTime.text = "${alarmText[0]} ${alarmText[1]}"
+        } else {
+            binding.alarmDateTime.text = "${solarTime.SolarDate} - N/A"
+        }
         binding.alarmName.text = String.format("%s | %d", solarAlarm.Name, solarAlarm.Id)
 
-        binding.parentLayout.setOnClickListener {
-            // Add click logic if needed
+        binding.alarmToggleSwitch.setOnCheckedChangeListener(null)
+        binding.alarmToggleSwitch.isChecked = solarAlarm.Active
+
+        val textAlpha = if (solarAlarm.Active) 1.0f else 0.45f
+        binding.alarmName.alpha = textAlpha
+        binding.alarmDateTime.alpha = textAlpha
+
+        binding.alarmToggleSwitch.setOnCheckedChangeListener { _, isChecked ->
+            listener.onToggle(solarAlarmWithDetails, isChecked)
         }
     }
 }

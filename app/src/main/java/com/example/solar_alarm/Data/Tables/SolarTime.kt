@@ -63,25 +63,26 @@ data class SolarTime
     @IgnoredOnParcel
     @ColumnInfo(name = "CreateDateTimeUtc") var CreateDateTimeUtc : OffsetDateTime = OffsetDateTime.of(OffsetDateTime.now().toLocalDateTime(), ZoneOffset.UTC)
 
+    fun getLocalZonedDateTimeOrNull(solarTimeTypeEnum: SolarTimeTypeEnum): ZonedDateTime?
+    {
+        val utcString = getUtcString(solarTimeTypeEnum)
+        if (utcString.isNullOrBlank()) return null
+
+        val localDateTime = LocalDateTime.parse(utcString, DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+        val utcDateTime   = localDateTime.atZone(ZoneId.ofOffset("UTC", ZoneOffset.UTC))
+
+        return utcDateTime.withZoneSameInstant(ZoneId.systemDefault())
+    }
+
     fun getLocalZonedDateTime(solarTimeTypeEnum: SolarTimeTypeEnum): ZonedDateTime
     {
-        val utcDateTime = getUtcZonedDateTime(solarTimeTypeEnum)
-        val zoneId      = ZoneId.systemDefault()
-
-        return utcDateTime.withZoneSameInstant(zoneId)
+        return getLocalZonedDateTimeOrNull(solarTimeTypeEnum)
+            ?: throw IllegalStateException("Solar event $solarTimeTypeEnum does not occur on $SolarDate")
     }
 
-    private fun getUtcZonedDateTime(solarTimeTypeEnum: SolarTimeTypeEnum): ZonedDateTime
+    private fun getUtcString(solarTimeTypeEnum: SolarTimeTypeEnum): String?
     {
-        val localDateTime = getLocalDateTime(solarTimeTypeEnum)
-        val zoneId        = ZoneId.ofOffset("UTC", ZoneOffset.UTC)
-
-        return localDateTime.atZone(zoneId)
-    }
-
-    private fun getLocalDateTime(solarTimeTypeEnum: SolarTimeTypeEnum): LocalDateTime
-    {
-        val utcString: String? = when (solarTimeTypeEnum)
+        return when (solarTimeTypeEnum)
         {
             SolarTimeTypeEnum.Sunrise                   -> SunriseUtc
             SolarTimeTypeEnum.Sunset                    -> SunsetUtc
@@ -93,7 +94,5 @@ data class SolarTime
             SolarTimeTypeEnum.AstronomicalTwilightBegin -> AstronomicalTwilightBeginUtc
             SolarTimeTypeEnum.AstronomicalTwilightEnd   -> AstronomicalTwilightEndUtc
         }
-
-        return LocalDateTime.parse(utcString, DateTimeFormatter.ISO_OFFSET_DATE_TIME)
     }
 }

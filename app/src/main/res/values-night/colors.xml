@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#BB86FC</color>
+    <color name="colorPrimaryDark">#121212</color>
+    <color name="colorOnPrimary">#121212</color>
+    <color name="colorAccent">#03DAC5</color>
+    <color name="colorOnSecondary">#121212</color>
+    <color name="purple_500">#BB86FC</color>
+    <color name="transparent">#00FFFFFF</color>
+
+    <color name="window_background">#121212</color>
+    <color name="surface_card">#1E1E24</color>
+    <color name="bottom_nav_background">#1B1B22</color>
+    <color name="status_bar_color">#121212</color>
+    <color name="text_primary">#F5F5F7</color>
+    <color name="text_secondary">#B3B3BD</color>
+    <color name="bottom_nav_inactive">#9A9AA6</color>
+    <color name="debug_warning_text">#FF8A80</color>
+</resources>

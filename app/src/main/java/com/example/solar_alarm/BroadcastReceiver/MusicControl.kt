@@ -22,16 +22,30 @@ class MusicControl private constructor(private var context: Context) {
 
     fun playMusic(context: Context) {
         stopMusic() // Stop any current playback first
-        
+
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
 
-        mediaPlayer = MediaPlayer.create(context, R.raw.alarm)
-        mediaPlayer?.setAudioAttributes(audioAttributes)
-        mediaPlayer?.isLooping = true
-        mediaPlayer?.start()
+        val player = MediaPlayer()
+        try {
+            val afd = context.resources.openRawResourceFd(R.raw.alarm)
+            afd.use { descriptor ->
+                player.setAudioAttributes(audioAttributes)
+                player.setDataSource(descriptor.fileDescriptor, descriptor.startOffset, descriptor.length)
+            }
+            player.isLooping = true
+            player.prepare()
+            player.start()
+            mediaPlayer = player
+        } catch (e: Exception) {
+            Log.e("MusicControl", "Error playing alarm music", e)
+            try {
+                player.release()
+            } catch (_: Exception) {}
+            mediaPlayer = null
+        }
     }
 
     fun stopMusic() {

@@ -21,22 +21,69 @@ class RescheduleHelper @Inject constructor(
     private val solarTimeRepository: SolarTimeRepository
 ) {
     suspend fun rescheduleNext(context: Context, alarm: SolarAlarm) {
-        if (!alarm.Recurring) return
+        val currentAlarm = solarAlarmRepository.getById(alarm.Id) ?: alarm
 
-        val nextDate = findNextDate(alarm)
-        val location = locationRepository.getById(alarm.LocationId)
-        val nextSolarTime = solarTimeRepository.getSolarTime(location, nextDate)
+        if (!currentAlarm.Recurring) {
+            if (currentAlarm.Active) {
+                val deactivatedAlarm = currentAlarm.copy(Active = false).apply {
+                    Id = currentAlarm.Id
+                }
+                solarAlarmRepository.update(deactivatedAlarm)
+            }
+            return
+        }
+
+        val nextDate = findNextDate(currentAlarm)
+        val location = locationRepository.getById(currentAlarm.LocationId)
+        val nextSolarTime = solarTimeRepository.getSolarTime(location, nextDate).getOrNull()
 
         if (nextSolarTime != null) {
-            val updatedAlarm = alarm.copy().apply {
+            val updatedAlarm = currentAlarm.copy().apply {
                 SolarTimeId = nextSolarTime.Id
             }
             // We need to keep the ID of the original alarm record
-            updatedAlarm.Id = alarm.Id
+            updatedAlarm.Id = currentAlarm.Id
             
             solarAlarmRepository.update(updatedAlarm)
             
-            AlarmScheduler(updatedAlarm, nextSolarTime, updatedAlarm.OffsetHours, updatedAlarm.OffsetMinutes).schedule(context)
+            AlarmScheduler(updatedAlarm, nextSolarTime, updatedAlarm.OffsetHours, updatedAlarm.OffsetMinutes)
+                .schedule(context, showToast = false)
+        }
+    }
+
+    suspend fun rescheduleAllActiveAlarms(context: Context) {
+        val activeAlarms = solarAlarmRepository.getAllActive()
+        val now = java.time.ZonedDateTime.now()
+        val today = now.toLocalDate()
+
+        for (alarm in activeAlarms) {
+            try {
+                val location = locationRepository.getById(alarm.LocationId)
+                val todaySolarTime = solarTimeRepository.getSolarTime(location, today).getOrNull()
+                val targetDate = AlarmScheduler.findTargetDate(alarm, todaySolarTime, now)
+                val targetSolarTime = if (targetDate == today && todaySolarTime != null) {
+                    todaySolarTime
+                } else {
+                    solarTimeRepository.getSolarTime(location, targetDate).getOrNull()
+                }
+
+                if (targetSolarTime != null) {
+                    val updatedAlarm = alarm.copy().apply {
+                        SolarTimeId = targetSolarTime.Id
+                    }
+                    updatedAlarm.Id = alarm.Id
+                    solarAlarmRepository.update(updatedAlarm)
+
+                    AlarmScheduler(
+                        updatedAlarm,
+                        targetSolarTime,
+                        updatedAlarm.OffsetHours,
+                        updatedAlarm.OffsetMinutes
+                    ).schedule(context, showToast = false)
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("RescheduleHelper", "Failed to reschedule alarm ${alarm.Id}: ${alarm.Name}", e)
+            }
         }
     }
 

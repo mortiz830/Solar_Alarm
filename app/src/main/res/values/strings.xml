@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
     <string name="app_name">Solar_Alarm</string>
-    <!-- TODO: Remove or change this placeholder text -->
-    <string name="url_format">json</string>
 
     <string-array name="alarmtype_array">
         <item>Sunrise</item>
@@ -23,4 +21,13 @@
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
     <string name="notification_text">Solar Alarm is ringing!</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="alarm_options">Alarm options</string>
+    <string name="toggle_alarm">Toggle alarm active state</string>
+    <string name="toggle_theme">Change theme</string>
+    <string name="theme_system_default">System Default</string>
+    <string name="theme_light">Light Mode</string>
+    <string name="theme_dark">Dark Mode</string>
+    <string name="error_alarm_title_empty">Alarm title cannot be empty</string>
 </resources>
