@@ -17,6 +17,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
+import com.example.solar_alarm.R
 import com.example.solar_alarm.activities.NavActivity
 import com.example.solar_alarm.alarmList.SolarAlarmListFragment
 import com.example.solar_alarm.data.enums.OffsetTypeEnum
@@ -149,11 +150,16 @@ class CreateAlarmFragment : Fragment()
             val offsetTypeEnum    = binding.fragmentCreatealarmAlarmtimeSpinner.selectedItem as OffsetTypeEnum
             val solarTimeTypeItem = binding.fragmentCreatealarmSettimeSpinner.selectedItem   as SolarTimeTypeEnum
 
-            if (solarTimes.isNotEmpty()) {
-                checkPermissionsAndSchedule(solarTimes[0], offsetTypeEnum, solarTimeTypeItem)
-            } else {
+            if (solarTimes.isEmpty()) {
                 Toast.makeText(requireContext(), "Please select a location with available solar times.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
+
+            if (resolveValidatedTitle() == null) {
+                return@setOnClickListener
+            }
+
+            checkPermissionsAndSchedule(solarTimes[0], offsetTypeEnum, solarTimeTypeItem)
         }
 
         return binding.root
@@ -196,8 +202,7 @@ class CreateAlarmFragment : Fragment()
         scheduleAlarm(initialSolarTimeItem, alarmTypeId, solarTimeTypeId)
     }
 
-    private fun scheduleAlarm(initialSolarTimeItem: SolarTime, alarmTypeId: OffsetTypeEnum, solarTimeTypeId: SolarTimeTypeEnum)
-    {
+    private fun resolveValidatedTitle(): String? {
         val titleText = binding.fragmentCreatealarmTitle.text.toString().trim()
         val alarmTitle = if (titleText.isEmpty() && DebugSettings.ringOneMinuteAfterCreation) {
             "[DEBUG] 1-Min Alarm"
@@ -205,29 +210,69 @@ class CreateAlarmFragment : Fragment()
             titleText
         }
 
-        val solarAlarmItem = SolarAlarm(true,
-                                        alarmTitle,
-                                        initialSolarTimeItem.LocationId,
-                                        initialSolarTimeItem.Id,
-                                        binding.fragmentCreatealarmRecurring.isChecked,
-                                        binding.fragmentCreatealarmCheckMon.isChecked,
-                                        binding.fragmentCreatealarmCheckTue.isChecked,
-                                        binding.fragmentCreatealarmCheckWed.isChecked,
-                                        binding.fragmentCreatealarmCheckThu.isChecked,
-                                        binding.fragmentCreatealarmCheckFri.isChecked,
-                                        binding.fragmentCreatealarmCheckSat.isChecked,
-                                        binding.fragmentCreatealarmCheckSun.isChecked,
-                                        alarmTypeId,
-                                        solarTimeTypeId,
-                                        binding.fragmentCreatealarmSetHours.value,
-                                        binding.fragmentCreatealarmSetMins.value)
+        if (alarmTitle.isBlank()) {
+            val errorMessage = getString(R.string.error_alarm_title_empty)
+            binding.fragmentCreatealarmTitle.error = errorMessage
+            binding.fragmentCreatealarmTitle.requestFocus()
+            if (isAdded) {
+                Toast.makeText(requireContext(), errorMessage, Toast.LENGTH_SHORT).show()
+            }
+            return null
+        }
+
+        binding.fragmentCreatealarmTitle.error = null
+        return alarmTitle
+    }
+
+    private fun scheduleAlarm(initialSolarTimeItem: SolarTime, alarmTypeId: OffsetTypeEnum, solarTimeTypeId: SolarTimeTypeEnum)
+    {
+        val alarmTitle = resolveValidatedTitle() ?: return
+        val isRecurring = binding.fragmentCreatealarmRecurring.isChecked
+        val mon = binding.fragmentCreatealarmCheckMon.isChecked
+        val tue = binding.fragmentCreatealarmCheckTue.isChecked
+        val wed = binding.fragmentCreatealarmCheckWed.isChecked
+        val thu = binding.fragmentCreatealarmCheckThu.isChecked
+        val fri = binding.fragmentCreatealarmCheckFri.isChecked
+        val sat = binding.fragmentCreatealarmCheckSat.isChecked
+        val sun = binding.fragmentCreatealarmCheckSun.isChecked
+        val offsetHours = binding.fragmentCreatealarmSetHours.value
+        val offsetMinutes = binding.fragmentCreatealarmSetMins.value
+        val selectedLocation = locationListViewModel.allLocations.value?.getOrNull(
+            binding.fragmentCreatealarmLocationSpinner.selectedItemPosition
+        )
 
         lifecycleScope.launch {
             try
             {
-                val selectedLocation = locationListViewModel.allLocations.value?.getOrNull(
-                    binding.fragmentCreatealarmLocationSpinner.selectedItemPosition
-                )
+                val solarAlarmItem = try {
+                    SolarAlarm(true,
+                               alarmTitle,
+                               initialSolarTimeItem.LocationId,
+                               initialSolarTimeItem.Id,
+                               isRecurring,
+                               mon,
+                               tue,
+                               wed,
+                               thu,
+                               fri,
+                               sat,
+                               sun,
+                               alarmTypeId,
+                               solarTimeTypeId,
+                               offsetHours,
+                               offsetMinutes)
+                } catch (_: IllegalArgumentException) {
+                    if (isAdded) {
+                        val errorMessage = getString(R.string.error_alarm_title_empty)
+                        _binding?.fragmentCreatealarmTitle?.apply {
+                            error = errorMessage
+                            requestFocus()
+                        }
+                        Toast.makeText(requireContext(), errorMessage, Toast.LENGTH_SHORT).show()
+                    }
+                    return@launch
+                }
+
                 val targetSolarTime = AlarmScheduler.resolveTargetSolarTime(
                     solarAlarmItem,
                     solarTimes,

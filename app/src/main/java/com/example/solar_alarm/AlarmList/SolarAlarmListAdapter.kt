@@ -137,7 +137,7 @@ class SolarAlarmListAdapter(
     {
         return when (dayOfWeek)
         {
-            DayOfWeek.MONDAY    -> "Man"
+            DayOfWeek.MONDAY    -> "Mon"
             DayOfWeek.TUESDAY   -> "Tue"
             DayOfWeek.WEDNESDAY -> "Wed"
             DayOfWeek.THURSDAY  -> "Thu"

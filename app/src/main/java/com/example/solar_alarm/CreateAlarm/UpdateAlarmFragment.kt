@@ -16,6 +16,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
+import com.example.solar_alarm.R
 import com.example.solar_alarm.activities.NavActivity
 import com.example.solar_alarm.alarmList.SolarAlarmListFragment
 import com.example.solar_alarm.data.enums.OffsetTypeEnum
@@ -219,6 +220,9 @@ class UpdateAlarmFragment : Fragment() {
             }
 
         binding.fragmentUpdatealarmScheduleAlarm.setOnClickListener {
+            if (resolveValidatedTitle() == null) {
+                return@setOnClickListener
+            }
             checkPermissionsAndUpdate(alarm)
         }
     }
@@ -252,7 +256,24 @@ class UpdateAlarmFragment : Fragment() {
         updateAlarm(alarm)
     }
 
+    private fun resolveValidatedTitle(): String? {
+        val alarmTitle = binding.fragmentUpdatealarmTitle.text.toString().trim()
+        if (alarmTitle.isBlank()) {
+            val errorMessage = getString(R.string.error_alarm_title_empty)
+            binding.fragmentUpdatealarmTitle.error = errorMessage
+            binding.fragmentUpdatealarmTitle.requestFocus()
+            if (isAdded) {
+                Toast.makeText(requireContext(), errorMessage, Toast.LENGTH_SHORT).show()
+            }
+            return null
+        }
+
+        binding.fragmentUpdatealarmTitle.error = null
+        return alarmTitle
+    }
+
     private fun updateAlarm(alarm: SolarAlarm) {
+        val alarmTitle = resolveValidatedTitle() ?: return
         val offsetTypeEnum =
             binding.fragmentUpdatealarmAlarmtimeSpinner.selectedItem as OffsetTypeEnum
         val solarTimeTypeItem =
@@ -262,33 +283,56 @@ class UpdateAlarmFragment : Fragment() {
             binding.fragmentUpdatealarmLocationSpinner.selectedItemPosition
         val selectedLocation =
             locationListViewModel.allLocations.value?.getOrNull(selectedLocationIndex)
-
-        alarm.Name = binding.fragmentUpdatealarmTitle.text.toString()
-        alarm.Active = true
-        if (selectedLocation != null) {
-            alarm.LocationId = selectedLocation.Id
-        }
-        if (solarTimes.isNotEmpty()) {
-            alarm.SolarTimeId = solarTimes[0].Id
-        }
-        alarm.Recurring = binding.fragmentUpdatealarmRecurring.isChecked
-        alarm.Monday = binding.fragmentUpdatealarmCheckMon.isChecked
-        alarm.Tuesday = binding.fragmentUpdatealarmCheckTue.isChecked
-        alarm.Wednesday = binding.fragmentUpdatealarmCheckWed.isChecked
-        alarm.Thursday = binding.fragmentUpdatealarmCheckThu.isChecked
-        alarm.Friday = binding.fragmentUpdatealarmCheckFri.isChecked
-        alarm.Saturday = binding.fragmentUpdatealarmCheckSat.isChecked
-        alarm.Sunday = binding.fragmentUpdatealarmCheckSun.isChecked
-        alarm.OffsetTypeId = offsetTypeEnum
-        alarm.SolarTimeTypeId = solarTimeTypeItem
-        alarm.OffsetHours = binding.fragmentUpdatealarmSetHours.value
-        alarm.OffsetMinutes = binding.fragmentUpdatealarmSetMins.value
+        val isRecurring = binding.fragmentUpdatealarmRecurring.isChecked
+        val mon = binding.fragmentUpdatealarmCheckMon.isChecked
+        val tue = binding.fragmentUpdatealarmCheckTue.isChecked
+        val wed = binding.fragmentUpdatealarmCheckWed.isChecked
+        val thu = binding.fragmentUpdatealarmCheckThu.isChecked
+        val fri = binding.fragmentUpdatealarmCheckFri.isChecked
+        val sat = binding.fragmentUpdatealarmCheckSat.isChecked
+        val sun = binding.fragmentUpdatealarmCheckSun.isChecked
+        val offsetHours = binding.fragmentUpdatealarmSetHours.value
+        val offsetMinutes = binding.fragmentUpdatealarmSetMins.value
 
         lifecycleScope.launch {
             try {
+                val updatedAlarm = try {
+                    alarm.copy(
+                        Active = true,
+                        Name = alarmTitle,
+                        LocationId = selectedLocation?.Id ?: alarm.LocationId,
+                        SolarTimeId = if (solarTimes.isNotEmpty()) solarTimes[0].Id else alarm.SolarTimeId,
+                        Recurring = isRecurring,
+                        Monday = mon,
+                        Tuesday = tue,
+                        Wednesday = wed,
+                        Thursday = thu,
+                        Friday = fri,
+                        Saturday = sat,
+                        Sunday = sun,
+                        OffsetTypeId = offsetTypeEnum,
+                        SolarTimeTypeId = solarTimeTypeItem,
+                        OffsetHours = offsetHours,
+                        OffsetMinutes = offsetMinutes
+                    ).apply {
+                        Id = alarm.Id
+                        CreateDateTimeUtc = alarm.CreateDateTimeUtc
+                    }
+                } catch (_: IllegalArgumentException) {
+                    if (isAdded) {
+                        val errorMessage = getString(R.string.error_alarm_title_empty)
+                        _binding?.fragmentUpdatealarmTitle?.apply {
+                            error = errorMessage
+                            requestFocus()
+                        }
+                        Toast.makeText(requireContext(), errorMessage, Toast.LENGTH_SHORT).show()
+                    }
+                    return@launch
+                }
+
                 val targetSolarTime = if (solarTimes.isNotEmpty()) {
                     AlarmScheduler.resolveTargetSolarTime(
-                        alarm,
+                        updatedAlarm,
                         solarTimes,
                         fetchSolarTime = { date ->
                             selectedLocation?.let { loc ->
@@ -300,29 +344,29 @@ class UpdateAlarmFragment : Fragment() {
 
                 if (targetSolarTime != null) {
                     if (!DebugSettings.ringOneMinuteAfterCreation &&
-                        targetSolarTime.getLocalZonedDateTimeOrNull(alarm.SolarTimeTypeId) == null
+                        targetSolarTime.getLocalZonedDateTimeOrNull(updatedAlarm.SolarTimeTypeId) == null
                     ) {
                         if (isAdded) {
                             Toast.makeText(
                                 requireContext(),
-                                "${alarm.SolarTimeTypeId.Name} does not occur on ${targetSolarTime.SolarDate} at this location.",
+                                "${updatedAlarm.SolarTimeTypeId.Name} does not occur on ${targetSolarTime.SolarDate} at this location.",
                                 Toast.LENGTH_LONG
                             ).show()
                         }
                         return@launch
                     }
-                    alarm.SolarTimeId = targetSolarTime.Id
+                    updatedAlarm.SolarTimeId = targetSolarTime.Id
                 }
 
-                solarAlarmViewModel.update(alarm)
+                solarAlarmViewModel.update(updatedAlarm)
 
                 val currentContext = context
                 if (currentContext != null && targetSolarTime != null) {
                     AlarmScheduler(
-                        alarm,
+                        updatedAlarm,
                         targetSolarTime,
-                        alarm.OffsetHours,
-                        alarm.OffsetMinutes
+                        updatedAlarm.OffsetHours,
+                        updatedAlarm.OffsetMinutes
                     ).schedule(currentContext)
                 }
                 Toast.makeText(requireContext(), "Alarm updated", Toast.LENGTH_SHORT).show()
